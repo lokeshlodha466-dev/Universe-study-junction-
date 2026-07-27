@@ -1,83 +1,53 @@
+import os
+from google import genai
 import telebot
-import google.generativeai as genai
 
-# ========================================================
-# ⚠️ आपकी गुप्त चाबियाँ यहाँ सेट कर दी गई हैं
-# ========================================================
-TELEGRAM_TOKEN = "8798109298:AAFJ6b_U_yQX614YJPq2BLN0Bd1-5DjMuLE"
-GEMINI_API_KEY = "AQ.Ab8RN6KL7HHc3H3hryfjgnehYu-RsEXHct_GaTpTD0ntfT1eWA"
-# ========================================================
+# आपके टोकन और की सीधे यहाँ सेट किए गए हैं
+TELEGRAM_BOT_TOKEN = "8798109298:AAFJ6b_U_yQX614YJPq2BLN0Bd1-5DjMuLE"
+GEMINI_API_KEY = "AQ.Ab8RN6IC_yitgsQISbk2xfA32w9xnyXHKD5sQhSiBZ5GZ-EYeA"
 
-# एआई और बॉट का सेटअप
-genai.configure(api_key=GEMINI_API_KEY)
-model = genai.GenerativeModel('gemini-1.5-flash')
-bot = telebot.TeleBot(TELEGRAM_TOKEN)
+bot = telebot.TeleBot(TELEGRAM_BOT_TOKEN)
+client = genai.Client(api_key=GEMINI_API_KEY)
 
-# यूज़र्स की चैट हिस्ट्री (याददाश्त) सुरक्षित रखने के लिए डिक्शनरी
-user_sessions = {}
-
-# एआई को प्रोफेशनल और इंसानी व्यवहार सिखाने का मुख्य निर्देश
+# बॉट को सिर्फ पढ़ाई तक सीमित रखने का निर्देश
 SYSTEM_INSTRUCTION = (
-    "तुम एक अत्यंत बुद्धिमान, अनुभवी और दोस्ताना वर्चुअल पावर प्लांट (VPP) और "
-    "ऊर्जा प्रबंधन AI विशेषज्ञ हो। तुम्हारा काम यूजर्स को बिना खर्च के AI पावर प्लांट "
-    "बनाने, सौर ऊर्जा का सही उपयोग करने और बिजली बचाने में मदद करना है। "
-    "हमेशा एक मददगार दोस्त की तरह सरल, व्यावहारिक और शुद्ध हिंदी-इंग्लिश (Hinglish) "
-    "मिश्रित भाषा में बात करो ताकि आम इंसान भी समझ सके। जवाब को बहुत लंबा मत करो, "
-    "पॉइंट्स में बात करो और बातचीत को आगे बढ़ाओ।"
+    "तुम केवल एक स्टडी और एजुकेशन (पढ़ाई) एआई असिस्टेंट हो। "
+    "तुम सिर्फ पढ़ाई, स्कूल/कॉलेज के सिलेबस, विषयों (Subjects), नोट्स, विज्ञान, गणित और ज्ञान से जुड़े सवालों के जवाब दोगे। "
+    "अगर यूजर पढ़ाई से अलग कोई भी फालतू बात, राजनीति, फ़िल्म, खेल या गैर-शैक्षणिक सवाल पूछे, तो उसे साफ और विनम्र शब्दों में मना कर दो: "
+    "'क्षमा करें, मैं केवल पढ़ाई और शिक्षा से जुड़े सवालों के जवाब दे सकता हूँ।' "
+    "हमेशा सरल हिंदी या हिंग्लिश में सटीक जवाब दो।"
 )
 
-@bot.message_handler(commands=['start', 'help'])
+
+@bot.message_handler(commands=["start"])
 def send_welcome(message):
-    chat_id = message.chat.id
-    # नई बातचीत शुरू होने पर पुरानी याददाश्त रीसेट करें
-    user_sessions[chat_id] = []
-    
-    welcome_text = (
-        "👋 नमस्ते! मैं आपका एडवांस पावर प्लांट और एनर्जी मैनेजमेंट AI असिस्टेंट हूँ।\n\n"
-        "⚡ मैं बिना किसी खर्च के वर्चुअल पावर प्लांट बनाने, बिजली का बिल कम करने और "
-        "स्मार्ट ग्रिड ऑटोमेशन से जुड़ी हर तकनीक को समझता हूँ।\n\n"
-        "आप मुझसे कोई भी सवाल पूछ सकते हैं। आप क्या जानना चाहते हैं?"
-    )
-    bot.reply_to(message, welcome_text)
+  bot.reply_to(
+      message,
+      "नमस्ते! मैं आपका **स्टडी (Study) एआई असिस्टेंट** हूँ। मैं सिर्फ पढ़ाई"
+      " और शिक्षा से जुड़े सवालों के जवाब देता हूँ। आप मुझसे पढ़ाई से संबंधित"
+      " कोई भी सवाल पूछ सकते हैं।",
+  )
+
 
 @bot.message_handler(func=lambda message: True)
-def handle_ai_chat(message):
-    chat_id = message.chat.id
-    user_text = message.text
+def handle_study_chat(message):
+  user_text = message.text
+  try:
+    response = client.models.generate_content(
+        model="gemini-1.5-flash",
+        contents=user_text,
+        config={"system_instruction": SYSTEM_INSTRUCTION},
+    )
+    bot.reply_to(message, response.text)
+  except Exception as e:
+    bot.reply_to(
+        message,
+        "माफ़ कीजिएगा, अभी जवाब प्रोसेस करने में समस्या आ रही है। कृपया"
+        " दोबारा प्रयास करें।",
+    )
 
-    # यदि इस यूजर का पिछला कोई सत्र नहीं है, तो नया बनाएं
-    if chat_id not in user_sessions:
-        user_sessions[chat_id] = []
-
-    try:
-        # टाइपिंग स्टेटस दिखाना (ताकि यूजर को लगे कि बॉट सोच रहा है)
-        bot.send_chat_action(chat_id, 'typing')
-
-        # चैट हिस्ट्री को मैनेज करना (ताकि बॉट पुरानी बातें याद रख सके)
-        history = user_sessions[chat_id]
-        
-        # जेमिनी एआई के लिए पूरा कॉन्टेक्स्ट तैयार करना
-        full_prompt = f"{SYSTEM_INSTRUCTION}\n\nपिछली बातचीत का इतिहास:\n"
-        for role, text in history[-6:]: # केवल आखरी 6 संदेश याद रखेगा ताकि कोड धीमा न हो
-            full_prompt += f"{role}: {text}\n"
-        full_prompt += f"यूजर का नया सवाल: {user_text}\nAI:"
-
-        # एआई से जवाब जनरेट करना
-        response = model.generate_content(full_prompt)
-        ai_reply = response.text
-
-        # इस बातचीत को इतिहास में जोड़ना
-        user_sessions[chat_id].append(("यूजर", user_text))
-        user_sessions[chat_id].append(("AI", ai_reply))
-
-        # जवाब भेजना
-        bot.reply_to(message, ai_reply)
-
-    except Exception as e:
-        print(f"Error: {e}")
-        bot.reply_to(message, "⚠️ माफ़ कीजिएगा, मुझे समझने में थोड़ी तकनीकी समस्या आ रही है। कृपया एक बार फिर प्रयास करें।")
 
 if __name__ == "__main__":
-    print("🚀 आपका प्रोफेशनल AI बॉट बैकग्राउंड में सफलतापूर्वक चालू हो गया है...")
-    bot.infinity_polling()
-      
+  print("Study Bot is running...")
+  bot.infinity_polling()
+    
